@@ -698,5 +698,7 @@ window.Stage3D = (() => {
     try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
   }
 
-  return { create, supported };
+  // briques réutilisées par world.js
+  const kit = { T, COL, SKINS, HAIRS, SHIRTS, REDUCE, rand, lerp, clamp, toon, glass, mesh, textTexture, textSprite, bubbleTexture, person, PROPS, pedestal };
+  return { create, supported, kit };
 })();
