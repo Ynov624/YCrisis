@@ -11,10 +11,9 @@
   const t = (s) => esc(fr(s));
   const fill = (s, sc) => String(s).replaceAll("{brand}", sc.brand).replaceAll("{tag}", sc.tag);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SPEED = new URLSearchParams(location.search).has("fast") ? 0.05 : 1;
   let skipping = false;
-  const wait = (ms) => new Promise((r) => setTimeout(r, skipping ? 0 : ms * SPEED * (REDUCE ? 0.4 : 1)));
+  const wait = (ms) => new Promise((r) => setTimeout(r, skipping ? 0 : ms * SPEED));
   const show = (el, on = true) => { el.hidden = !on; };
 
   const QUALITY = {
@@ -131,7 +130,7 @@
       const n = ENDINGS.filter((e) => found.has(`${sc.id}:${e.id}`)).length;
       return `<button class="case" type="button" data-start="${sc.id}" style="--c:${sc.color}">
         <span class="case-n">0${i + 1}</span>
-        <span class="case-body"><span class="case-brand">${t(sc.brand)} · <em>${esc(sc.tag)}</em></span>
+        <span class="case-body"><span class="case-brand"><span class="case-logo"><img src="assets/brands/${sc.id}.png" alt="" /></span>${t(sc.brand)} · <em>${esc(sc.tag)}</em></span>
         <strong>${t(sc.title)}</strong><span class="case-pitch">${t(sc.pitch)}</span></span>
         <span class="case-meta">${n}/${ENDINGS.length} fins</span></button>`;
     }).join("");
@@ -180,7 +179,7 @@
     const sc = S.sc;
     ["#home", "#result", "#dossier", "#debrief", "#choices", "#speech", "#drawer"].forEach((s) => show($(s), false));
     $("#drawerList").innerHTML = ""; $("#feedCount").textContent = "0"; $("#notifs").innerHTML = "";
-    $("#hudBrand").textContent = sc.brand; $("#hudBrand").style.setProperty("--c", sc.color);
+    $("#hudBrand").innerHTML = `<img class="chip-logo" src="assets/brands/${sc.id}.png" alt="" />${esc(sc.brand)}`; $("#hudBrand").style.setProperty("--c", sc.color);
     $("#hudTime").textContent = "Jour 1";
     show($("#hudStatus")); show($("#hudGauges")); show($("#feedBtn"));
     document.body.classList.add("is-cinema", "is-playing");

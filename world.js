@@ -428,11 +428,26 @@ window.World = (() => {
       tv.tex.needsUpdate = true;
     }
 
+    // logos des marques (assets/brands/<id>.png), chargés une fois
+    const LOGOS = {};
+    ["sephora", "mcdo", "starbucks"].forEach((id) => {
+      const img = new Image();
+      img.onload = () => { LOGOS[id] = img; if (st.sc === id) drawSign(st.brand); };
+      img.src = `assets/brands/${id}.png`;
+    });
     function drawSign(brand) {
       const { ctx, W, H } = signBoard;
-      ctx.fillStyle = "#1d1d1d"; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#fff"; ctx.font = `800 64px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText((brand || "BOUTIQUE").toUpperCase(), W / 2, H / 2 + 4);
+      const logo = LOGOS[st.sc];
+      if (logo) {
+        ctx.fillStyle = "#fbfaf7"; ctx.fillRect(0, 0, W, H);
+        const pad = H * 0.12, s = Math.min((W - pad * 2) / logo.width, (H - pad * 2) / logo.height);
+        const w = logo.width * s, h = logo.height * s;
+        ctx.drawImage(logo, (W - w) / 2, (H - h) / 2, w, h);
+      } else {
+        ctx.fillStyle = "#1d1d1d"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#fff"; ctx.font = `800 64px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText((brand || "BOUTIQUE").toUpperCase(), W / 2, H / 2 + 4);
+      }
       signBoard.tex.needsUpdate = true;
     }
 
@@ -486,7 +501,7 @@ window.World = (() => {
     function shot(name, opt = {}) {
       currentShot = name; currentOpt = opt;
       const d = shotDef(name, opt);
-      const dur = REDUCE ? 0.01 : opt.dur ?? 1.6;
+      const dur = opt.dur ?? 1.6;
       cam.from = { pos: cam.pos.clone(), look: cam.look.clone() };
       cam.to = d; cam.t0 = st.t; cam.dur = dur;
       return new Promise((res) => { if (cam.resolve) cam.resolve(); cam.resolve = res; });
@@ -511,7 +526,7 @@ window.World = (() => {
 
     // ------------------------------------------------ actions publiques
     function setScenario(id, brand, tagText) {
-      st.sc = id; st.tag = tagText || ""; st.posts = []; st.headline = ""; st.video = null; st.ending = null; st.confettiRain = false; st.shutter = 0;
+      st.sc = id; st.brand = brand; st.tag = tagText || ""; st.posts = []; st.headline = ""; st.video = null; st.ending = null; st.confettiRain = false; st.shutter = 0;
       st.picking = !id;
       canvas.style.cursor = "";
       awningMat.color.set(id ? BRAND_COL[id] : "#3d4560");
@@ -694,7 +709,7 @@ window.World = (() => {
         const dist = d.length();
         if (dist > 0.05 && p.visible) {
           u.walking = true; u.walkRot = Math.atan2(d.x, d.z);
-          p.position.addScaledVector(d.normalize(), Math.min(dist, dt * (REDUCE ? 6 : 2.2)));
+          p.position.addScaledVector(d.normalize(), Math.min(dist, dt * 2.2));
         } else {
           u.walking = false;
           if (!want) p.visible = false;
@@ -747,7 +762,7 @@ window.World = (() => {
 
       // journal
       if (st.paperDrop) {
-        const k = clamp((t - st.paperDrop.t0) / (REDUCE ? 0.01 : 1.1), 0, 1), e = 1 - Math.pow(1 - k, 3);
+        const k = clamp((t - st.paperDrop.t0) / 1.1, 0, 1), e = 1 - Math.pow(1 - k, 3);
         paper.mesh.position.set(0.1, lerp(3.2, 0.945, e) + Math.sin(k * PI) * 0.15, 0.5);
         paper.mesh.rotation.set(lerp(-0.4, -PI / 2, e), 0, lerp(1.6, -0.12, e));
       }
@@ -794,7 +809,7 @@ window.World = (() => {
       );
       camera.lookAt(cam.look);
       if (Math.abs(st.inset - st.insetTarget) > 0.5) {
-        st.inset = lerp(st.inset, st.insetTarget, 1 - Math.exp(-dt * (REDUCE ? 60 : 4)));
+        st.inset = lerp(st.inset, st.insetTarget, 1 - Math.exp(-dt * 4));
         applyInset();
       } else if (st.inset !== st.insetTarget) { st.inset = st.insetTarget; applyInset(); }
       renderer.render(scene, camera);
