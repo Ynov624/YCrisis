@@ -129,8 +129,9 @@
     $("#cases").innerHTML = SCENARIOS.map((sc, i) => {
       const n = ENDINGS.filter((e) => found.has(`${sc.id}:${e.id}`)).length;
       return `<button class="case" type="button" data-start="${sc.id}" style="--c:${sc.color}">
+        <span class="case-bg case-bg--${sc.id}" aria-hidden="true"><img src="assets/brands/${sc.id}-light.png" alt="" /></span>
         <span class="case-n">0${i + 1}</span>
-        <span class="case-body"><span class="case-brand"><span class="case-logo"><img src="assets/brands/${sc.id}.png" alt="" /></span>${t(sc.brand)} · <em>${esc(sc.tag)}</em></span>
+        <span class="case-body"><span class="case-brand">${t(sc.brand)} · <em>${esc(sc.tag)}</em></span>
         <strong>${t(sc.title)}</strong><span class="case-pitch">${t(sc.pitch)}</span></span>
         <span class="case-meta">${n}/${ENDINGS.length} fins</span></button>`;
     }).join("");
@@ -179,7 +180,7 @@
     const sc = S.sc;
     ["#home", "#result", "#dossier", "#debrief", "#choices", "#speech", "#drawer"].forEach((s) => show($(s), false));
     $("#drawerList").innerHTML = ""; $("#feedCount").textContent = "0"; $("#notifs").innerHTML = "";
-    $("#hudBrand").innerHTML = `<img class="chip-logo" src="assets/brands/${sc.id}.png" alt="" />${esc(sc.brand)}`; $("#hudBrand").style.setProperty("--c", sc.color);
+    $("#hudBrand").innerHTML = `<img class="chip-logo" src="assets/brands/${sc.id}-light.png" alt="" />${esc(sc.brand)}`; $("#hudBrand").style.setProperty("--c", sc.color);
     $("#hudTime").textContent = "Jour 1";
     show($("#hudStatus")); show($("#hudGauges")); show($("#feedBtn"));
     document.body.classList.add("is-cinema", "is-playing");
@@ -191,9 +192,11 @@
 
     // --- intro cinématique
     world.playVideo({ handle: sc.video.handle, caption: fr(sc.video.caption), views: sc.video.views });
-    world.shot("wall", { dur: 2.2 });
+    world.shot("wall", { dur: 2.8 });
     caption(`<span class="cap-k">${t(sc.kicker)} · Scénario fictif</span><span class="cap-title">${t(sc.title)}</span>`);
-    await wait(3400); if (my !== token) return;
+    await wait(5000); if (my !== token) return;
+    // durée d'affichage selon la longueur du texte (~14 caractères/s, min 4,5 s)
+    const readMs = (txt) => Math.max(4500, 1800 + String(txt).length * 70);
     const shots = ["wall", "wall", "tv", "window", "tag", "window"];
     for (let i = 0; i < sc.timeline.length; i++) {
       const [h, e] = sc.timeline[i];
@@ -204,8 +207,8 @@
       S.buzz = Math.round(15 + (55 * (i + 1)) / sc.timeline.length);
       S.conf = Math.round(55 - (15 * (i + 1)) / sc.timeline.length);
       updateGauges();
-      world.shot(shots[i] || "wide", { dur: 1.8 });
-      await wait(2900); if (my !== token) return;
+      world.shot(shots[i] || "wide", { dur: 2.4 });
+      await wait(readMs(fr(e))); if (my !== token) return;
     }
     sc.feed.forEach((p) => { if (!S.feed.includes(p)) addPost(p); });
     world.stopVideo();

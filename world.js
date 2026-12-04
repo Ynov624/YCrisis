@@ -186,6 +186,79 @@ window.World = (() => {
     const alarmLight = new T.PointLight(0xff3b2f, 0, 9, 1.8);
     alarmLight.position.set(-0.15, 3.3, wz + 0.8); world.add(alarmLight);
 
+    // ------------------------------------------------ enseignes des marques (logos extrudés, au-dessus de la baie vitrée)
+    // Le relief est obtenu en empilant des tranches du PNG (alphaTest) : marche avec n'importe quel logo transparent.
+    const SIGN_RATIO = { sephora: 436 / 378, mcdo: 398 / 348, starbucks: 580 / 142 };
+    const signs = {};
+    const texLoader = new T.TextureLoader();
+    ["sephora", "mcdo", "starbucks"].forEach((id) => {
+      const g = new T.Group();
+      const tex = texLoader.load(`assets/brands/${id}-light.png`);
+      tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+      const r = SIGN_RATIO[id];
+      const h = Math.min(0.56, 2.6 / r), w = h * r; // taille du logo (m)
+      // pas de panneau : lettres en relief directement sur le mur (version claire du logo pour le fond sombre)
+      const geo = new T.PlaneGeometry(w, h);
+      const DEPTH = 0.07, N = 9;
+      const side = new T.MeshLambertMaterial({ map: tex, color: 0x6a6a6a, alphaTest: 0.5, side: T.DoubleSide });
+      for (let i = 0; i < N; i++) {
+        const sl = new T.Mesh(geo, side); sl.position.z = 0.032 + (i / N) * DEPTH; g.add(sl);
+      }
+      const face = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, alphaTest: 0.5 }));
+      face.position.z = 0.032 + DEPTH; g.add(face);
+      g.position.set(4, 3.92, wz + 0.2);
+      g.userData = { id, show: 0, x: 4, s: 1 };
+      g.scale.setScalar(0.001); g.visible = false;
+      world.add(g); signs[id] = g;
+    });
+    function layoutSigns(id) {
+      const ids = id ? [id] : ["sephora", "mcdo", "starbucks"];
+      Object.values(signs).forEach((g) => { g.userData.show = 0; });
+      ids.forEach((k, i) => {
+        const u = signs[k].userData;
+        u.show = 1;
+        if (id) { u.x = 4; u.s = 1; }
+        else { u.x = [2.55, 3.85, 5.25][i]; u.s = k === "starbucks" ? 0.42 : 0.9; } // accueil : les trois côte à côte
+      });
+    }
+    layoutSigns(null);
+
+    // ------------------------------------------------ statue du logo (avant droit, bien dans le champ)
+    // Logo de la marque extrudé en vraies couleurs : tranches empilées du PNG (faces avant/arrière nettes, flancs assombris).
+    const statue = new T.Group();
+    statue.position.set(5.0, 0, -1.4); statue.rotation.y = -0.4; // tournée vers la caméra
+    const socle = mesh(new T.BoxGeometry(1.3, 0.55, 1.0), toon(0x1a2328)); socle.position.y = 0.275; statue.add(socle);
+    const socleTop = mesh(new T.BoxGeometry(1.4, 0.06, 1.1), toon(0x10171b)); socleTop.position.y = 0.58; statue.add(socleTop);
+    const bust = new T.Group(); bust.position.y = 0.61; statue.add(bust);
+    world.add(statue);
+    const statues = {};
+    ["sephora", "mcdo", "starbucks"].forEach((id) => {
+      const img = new Image();
+      img.onload = () => {
+        // Starbucks : on ne garde que l'emblème rond (partie gauche carrée), sinon la statue serait une longue barre
+        const sw = id === "starbucks" ? img.height : img.width, sh = img.height;
+        const c = document.createElement("canvas"); c.width = sw; c.height = sh;
+        c.getContext("2d").drawImage(img, 0, 0, sw, sh, 0, 0, sw, sh);
+        const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding; tex.anisotropy = 8;
+        const H = 1.9, W = Math.min(H * (sw / sh), 2.2), Hh = W / (sw / sh);
+        const geo = new T.PlaneGeometry(W, Hh);
+        const faceMat = new T.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: T.DoubleSide });
+        const sideMat = new T.MeshLambertMaterial({ map: tex, color: 0x6e6e6e, alphaTest: 0.5, side: T.DoubleSide });
+        const g = new T.Group();
+        const DEPTH = 0.24, N = 24;
+        for (let i = 0; i <= N; i++) {
+          const sl = new T.Mesh(geo, i === 0 || i === N ? faceMat : sideMat);
+          sl.position.z = -DEPTH / 2 + (i / N) * DEPTH; sl.castShadow = true; g.add(sl);
+        }
+        g.position.y = Hh / 2 + 0.02; g.scale.setScalar(0.001); g.visible = false;
+        bust.add(g); statues[id] = g;
+      };
+      img.src = `assets/brands/${id}-light.png`;
+    });
+    const statueSpot = new T.SpotLight(0xffffff, 1.2, 8, 0.5, 0.6, 1.2);
+    statueSpot.position.set(3.6, 4.0, 1.2); statueSpot.target = statue; world.add(statueSpot);
+    let statueCycle = 0;
+
     // ------------------------------------------------ dehors : rue de nuit
     const outside = new T.Group(); world.add(outside);
     const asphalt = mesh(new T.PlaneGeometry(30, 16), toon(0x2a3038), { cast: false, receive: true });
@@ -433,13 +506,13 @@ window.World = (() => {
     ["sephora", "mcdo", "starbucks"].forEach((id) => {
       const img = new Image();
       img.onload = () => { LOGOS[id] = img; if (st.sc === id) drawSign(st.brand); };
-      img.src = `assets/brands/${id}.png`;
+      img.src = `assets/brands/${id}-light.png`;
     });
     function drawSign(brand) {
       const { ctx, W, H } = signBoard;
       const logo = LOGOS[st.sc];
       if (logo) {
-        ctx.fillStyle = "#fbfaf7"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#1d1d1d"; ctx.fillRect(0, 0, W, H);
         const pad = H * 0.12, s = Math.min((W - pad * 2) / logo.width, (H - pad * 2) / logo.height);
         const w = logo.width * s, h = logo.height * s;
         ctx.drawImage(logo, (W - w) / 2, (H - h) / 2, w, h);
@@ -531,6 +604,7 @@ window.World = (() => {
       canvas.style.cursor = "";
       awningMat.color.set(id ? BRAND_COL[id] : "#3d4560");
       drawSign(brand);
+      layoutSigns(id);
       paper.mesh.visible = false; st.paperDrop = null;
       Object.values(holders).forEach((h) => {
         h.userData.state = !id ? "lobby" : h.userData.id === id ? "table" : "gone";
@@ -745,6 +819,22 @@ window.World = (() => {
       // gyrophare
       const alarmOn = st.alarm;
       bDome.material.color.setHex(alarmOn && Math.sin(t * 10) > 0 ? 0xff3b2f : 0x5a1a12);
+      // statue : marque du scénario, ou marque survolée / défilement à l'accueil
+      statueCycle += dt;
+      const ids3 = ["sephora", "mcdo", "starbucks"];
+      const statueId = st.sc || st.hovered || ids3[Math.floor(statueCycle / 4) % 3];
+      Object.entries(statues).forEach(([k, g]) => {
+        const sNow = lerp(g.scale.x, k === statueId ? 1 : 0.001, 1 - Math.exp(-dt * 6));
+        g.scale.setScalar(sNow); g.visible = sNow > 0.01;
+      });
+      bust.rotation.y = Math.sin(t * 0.5) * (REDUCE ? 0.1 : 0.35); // pivote doucement pour montrer le relief
+      Object.values(signs).forEach((g, i) => {
+        const u = g.userData, target = u.show ? u.s : 0.001;
+        const sNow = lerp(g.scale.x, target, 1 - Math.exp(-dt * 5));
+        g.scale.setScalar(sNow); g.visible = sNow > 0.01;
+        g.position.x = lerp(g.position.x, u.x, 1 - Math.exp(-dt * 5));
+        g.rotation.y = Math.sin(t * 0.6 + i) * 0.03 * (REDUCE ? 0 : 1); // léger balancement d'enseigne
+      });
       alarmLight.intensity = lerp(alarmLight.intensity, alarmOn ? (0.6 + Math.sin(t * 10) * 0.6) : 0, 0.2);
       lamp.intensity = st.ending === "neg" ? 0.55 : 0.9;
       // rideau de la boutique

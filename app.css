@@ -40,7 +40,7 @@ body.is-cinema .letterbox i { height: 11vh; }
 .hud-name { font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: -0.02em; padding-left: 12px; box-shadow: -1px 0 0 rgba(255, 255, 255, 0.25); }
 .hud-status { display: flex; align-items: center; gap: 8px; }
 .hud-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--c, var(--teal)); color: #fff; font-weight: 800; font-size: 13px; }
-.hud-chip .chip-logo { height: 18px; width: 28px; padding: 2px 4px; border-radius: 6px; background: #fff; object-fit: contain; }
+.hud-chip .chip-logo { height: 18px; width: auto; max-width: 64px; object-fit: contain; }
 .hud-time { padding: 6px 12px; border-radius: 999px; background: var(--panel); color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; }
 .hud-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .hud-gauges { display: grid; gap: 6px; padding: 10px 14px; border-radius: 16px; background: var(--panel); min-width: 250px; transition: opacity 0.4s var(--ease); }
@@ -73,11 +73,16 @@ body.is-cinema .hud-nav, body.is-cinema .hud-gauges { opacity: 0.35; }
 .case { position: relative; display: grid; grid-template-columns: 38px 1fr; gap: 4px 14px; text-align: left; border: 0; padding: 16px 18px; border-radius: 18px; background: var(--panel); color: #fff; overflow: hidden; transition: transform 0.4s var(--spring), background 0.25s var(--ease); }
 .case { box-shadow: inset 0 0 0 1.5px transparent; }
 .case:hover, .case.is-hover, .case:focus-visible { transform: translateX(-6px); background: var(--panel-2); box-shadow: inset 0 0 0 1.5px var(--c); }
+.case > :not(.case-bg) { position: relative; z-index: 1; }
+.case-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to left, #000 15%, transparent 75%); mask-image: linear-gradient(to left, #000 15%, transparent 75%); }
+.case-bg img { position: absolute; right: -6%; top: 50%; height: 170%; width: auto; max-width: none; transform: translateY(-50%) rotate(-8deg);
+  opacity: 0.16; filter: saturate(0.8) brightness(0.9); transition: opacity 0.5s var(--ease), transform 0.8s var(--ease); }
+.case-bg--starbucks img { right: auto; left: 62%; } /* on cadre l'emblème rond, le texte sort de la carte */
+.case:hover .case-bg img, .case.is-hover .case-bg img, .case:focus-visible .case-bg img { opacity: 0.3; transform: translateY(-50%) rotate(-4deg) scale(1.06); }
 .case-n { grid-row: 1 / 3; font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--c); line-height: 1; }
 .case-body { display: grid; gap: 3px; }
 .case-brand { font-size: 12px; font-weight: 700; color: var(--mute-d); }
-.case-logo { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 2px; margin-right: 6px; vertical-align: -6px; border-radius: 6px; background: #fff; }
-.case-logo img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .case-brand em { font-style: normal; color: var(--c); filter: brightness(1.35); }
 .case strong { font-family: var(--display); font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; }
 .case-pitch { font-size: 13px; color: #b9c3cd; line-height: 1.45; }
